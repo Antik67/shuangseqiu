@@ -1,0 +1,651 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>双色球对号簿</title>
+  <style>
+    :root {
+      --background: #f8f4f3;
+      --ink: #301f28;
+      --muted: #6f5e67;
+      --line: #ede3e5;
+      --red: #a22146;
+      --red-wash: #f9e9ee;
+      --blue: #24549a;
+      --blue-wash: #e9effb;
+      --radius: 22px;
+      font-family: "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif;
+      font-synthesis: none;
+      color: var(--ink);
+      background: var(--background);
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; min-width: 300px; }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    [hidden] { display: none !important; }
+    :focus-visible { outline: 3px solid #6b70c2; outline-offset: 3px; }
+    .wrap { width: min(1140px, calc(100% - 64px)); margin-inline: auto; }
+    main { padding-bottom: 24px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-block: 24px 21px; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 800; letter-spacing: .05em; }
+    .brand-icon { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; background: #501936; }
+    .brand-icon::before { content: ''; width: 7px; height: 7px; margin: -7px 8px 0 0; border-radius: 50%; background: #ff9bad; box-shadow: 8px 7px #d9e3ff; }
+    .storage { display: inline-flex; align-items: center; gap: 7px; padding: 6px 11px; border: 1px solid #e9dedf; border-radius: 100px; color: #58474e; background: #fff9f8; font-size: 12px; }
+    .storage::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: #4c866b; }
+    .storage.temporary::before { background: #b16b38; }
+    .hero {
+      isolation: isolate; position: relative; display: flex; align-items: center; min-height: 228px; overflow: hidden;
+      padding: 40px 48px; border-radius: 27px; color: #fff9f6;
+      background: radial-gradient(ellipse at 81% 2%, #994a64 0, transparent 62%), linear-gradient(120deg, #3d1737 10%, #6b2547 65%, #542140 100%);
+      box-shadow: 0 16px 40px -28px #611932a8;
+    }
+    .hero-copy { z-index: 1; }
+    h1 { margin: 0 0 14px; font-size: clamp(36px, 4vw, 57px); line-height: 1.11; letter-spacing: -.06em; }
+    .hero p { margin: 0; color: #f4dce3; font-size: 15px; line-height: 1.8; }
+    .hero kbd { margin-inline: .13em; color: #fff6f8; font-family: inherit; font-weight: 700; }
+    .art { position: absolute; z-index: 0; top: 50%; right: 0; width: 435px; height: 240px; transform: translateY(-50%); pointer-events: none; }
+    .orbit { position: absolute; left: 21px; top: 29px; width: 510px; height: 185px; transform: rotate(-24deg); border: 1px solid #ffd4e23b; border-radius: 50%; }
+    .orbit::before, .orbit::after { content: ''; position: absolute; border: 1px solid #ffd4e227; border-radius: inherit; }
+    .orbit::before { inset: 13px -14px; }
+    .orbit::after { inset: -13px 16px; }
+    .sphere {
+      position: absolute; display: grid; place-items: center; aspect-ratio: 1; border-radius: 50%;
+      box-shadow: inset 1px 1px 4px #ffffff60, inset -8px -11px 19px #00000050, 10px 21px 23px #240b2b78;
+    }
+    .sphere b {
+      display: grid; place-items: center; width: 48%; aspect-ratio: 1; border-radius: 50%; background: #fff4ed;
+      box-shadow: inset -4px -5px 9px #c57b7c49; color: #57223b;
+      font-family: Georgia, serif; font-size: 39px; line-height: 1; letter-spacing: -.075em;
+    }
+    .sphere-red { top: 32px; left: 104px; width: 150px; transform: rotate(-16deg); background: radial-gradient(circle at 31% 23%, #ffabb5 0, #f1708d 25%, #cc315c 60%, #7e1c45 100%); }
+    .sphere-blue { top: 86px; left: 244px; width: 118px; transform: rotate(17deg); background: radial-gradient(circle at 29% 23%, #b0ccff 0, #769ffc 27%, #456ac6 64%, #2f3a86 100%); }
+    .sphere-blue b { background: #edf3ff; color: #2e4179; box-shadow: inset -4px -5px 9px #7792db50; font-size: 30px; }
+    .sparkle { position: absolute; top: 56px; right: 62px; width: 27px; height: 27px; background: #ffb8c6; clip-path: polygon(50% 0, 60% 39%, 100% 50%, 60% 61%, 50% 100%, 40% 61%, 0 50%, 40% 39%); }
+    .sparkle.small { top: 162px; left: 67px; width: 14px; height: 14px; opacity: .7; }
+    .dashboard { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 22px; align-items: start; margin-top: 23px; }
+    .card { border: 1px solid var(--line); border-radius: var(--radius); padding: 25px 26px; background: #fffdfc; box-shadow: 0 12px 28px -26px #68374e86; }
+    .card-header { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; }
+    .card-icon { display: grid; flex: none; place-items: center; width: 41px; height: 41px; border-radius: 12px; }
+    .ticket-icon { color: var(--red); background: var(--red-wash); }
+    .draw-icon { color: var(--blue); background: var(--blue-wash); }
+    .ticket-icon::before { content: ''; width: 21px; height: 15px; border: 1.6px solid; border-radius: 4px; background: radial-gradient(circle at 34% 50%, currentColor 1.4px, transparent 1.6px), radial-gradient(circle at 66% 50%, currentColor 1.4px, transparent 1.6px); }
+    .draw-icon::before { content: ''; width: 19px; height: 19px; border: 1.6px solid; border-radius: 50%; background: radial-gradient(circle, currentColor 2.3px, transparent 2.5px); }
+    h2 { margin: 0; font-size: 22px; line-height: 1.3; letter-spacing: -.035em; }
+    h3 { margin: 0; font-size: 15px; }
+    .editor { --accent: var(--red); --wash: var(--red-wash); }
+    .draw-card .editor { --accent: var(--blue); --wash: var(--blue-wash); }
+    .entry { border: 1px solid #efe5e8; border-radius: 16px; padding: 15px 16px 13px; background: #fcf8f9; }
+    .draw-card .entry { border-color: #e5e9f3; background: #f7f8fc; }
+    .slots { --ball-size: clamp(30px, 4vw, 42px); display: flex; align-items: center; gap: 7px; width: max-content; max-width: 100%; }
+    .ball {
+      position: relative; display: grid; flex: 0 0 auto; place-items: center; width: var(--ball-size); height: var(--ball-size);
+      border: 1px solid #efcbd6; border-radius: 50%; background: #fae9ef; color: #96294c;
+      font-size: 15px; font-weight: 750; font-variant-numeric: tabular-nums; line-height: 1;
+    }
+    .ball.blue { margin-left: 6px; border-color: #d0dcf4; background: #ebf1fc; color: #295694; }
+    .ball.blue::before { content: ''; position: absolute; top: 24%; bottom: 24%; left: -8px; width: 1px; background: #decfd5; }
+    .ball.vacant { border: 1px dashed #ddc4ce; background: #fffdfa; color: #8f6979; font-weight: 500; }
+    .ball.vacant.blue { border-color: #c4cfe5; color: #63799e; }
+    .ball.current { border: 1px solid #ad4264; background: #fff6f9; box-shadow: 0 0 0 2px #f4dbe4; color: #9d2850; }
+    .ball.current.blue { border-color: #5675b1; background: #f3f7ff; box-shadow: 0 0 0 2px #dfe7fa; color: var(--blue); }
+    .field-caption { display: flex; min-height: 19px; align-items: center; gap: 7px; margin: 15px 0 8px; font-size: 13px; font-weight: 750; }
+    .field-caption .range { padding: 2px 6px; border-radius: 5px; color: var(--muted); background: #ffffffc7; font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .entry-controls { display: flex; gap: 8px; }
+    .number-input { width: 100%; min-width: 0; height: 44px; border: 1px solid #dfd0d7; border-radius: 10px; padding: 0 12px; color: var(--ink); background: #fff; font-size: 16px; font-weight: 650; }
+    .number-input::placeholder { color: #806e77; font-size: 13px; font-weight: 400; }
+    .draw-card .number-input { border-color: #d6ddea; }
+    .number-input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+    .number-input[aria-invalid="true"] { border-color: #b2294c; }
+    .primary, .secondary { flex: none; min-height: 44px; border-radius: 10px; padding: 0 13px; font-weight: 750; font-size: 13px; white-space: nowrap; }
+    .primary { border: 1px solid transparent; background: var(--accent); color: #fff; }
+    .primary:hover { filter: brightness(.89); }
+    .primary .return { margin-left: 3px; opacity: .82; }
+    .secondary { width: 100%; margin-top: 8px; border: 1px solid #d8e0f1; background: #fff; color: var(--blue); }
+    .secondary:hover { background: var(--blue-wash); }
+    .entry-foot { display: flex; justify-content: space-between; align-items: flex-start; column-gap: 8px; min-height: 19px; margin-top: 8px; }
+    .entry-note { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.6; }
+    .entry-note.error { color: #a51c41; }
+    .quiet { padding: 0; border: 0; background: transparent; color: var(--accent); font-size: 12px; font-weight: 700; white-space: nowrap; line-height: 1.6; }
+    .quiet:hover { text-decoration: underline; }
+    .quiet:disabled { opacity: .55; color: var(--muted); cursor: default; text-decoration: none; }
+    .section-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 7px; margin: 22px 0 11px; }
+    .section-actions { display: flex; align-items: center; gap: 8px; }
+    .count { padding: 3px 8px; border-radius: 99px; background: #f4edef; color: #6f5260; font-size: 12px; font-weight: 650; }
+    .clear-tickets { min-height: 28px; padding: 3px 8px; border: 1px solid #ead8e0; border-radius: 8px; color: var(--red); background: #fff; font-size: 12px; font-weight: 650; }
+    .clear-tickets:hover:not(:disabled) { background: var(--red-wash); }
+    .clear-tickets:disabled { color: var(--muted); opacity: .58; cursor: default; }
+    .placeholder { display: flex; align-items: center; min-height: 85px; gap: 11px; border: 1px dashed #e7d9de; border-radius: 13px; padding: 13px; }
+    .placeholder-icon { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 9px; color: #836774; background: #f6eef1; font-weight: 650; }
+    .draw-card .placeholder { border-color: #dce1ed; }
+    .draw-card .placeholder-icon { color: #536b9b; background: #edf1fa; }
+    .placeholder strong, .summary strong { display: block; font-size: 13px; font-weight: 750; }
+    .placeholder p, .summary p { margin: 4px 0 0; color: var(--muted); font-size: 12px; line-height: 1.6; }
+    .ticket-list { display: grid; gap: 9px; list-style: none; margin: 0; padding: 0; }
+    .ticket-row { display: grid; gap: 8px; border: 1px solid var(--line); border-radius: 13px; padding: 10px 12px 12px; background: #fff; }
+    .ticket-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .ticket-title { font-size: 12px; font-weight: 750; color: #604957; }
+    .ticket-actions { display: flex; align-items: center; gap: 8px; }
+    .remove { display: grid; place-items: center; width: 25px; height: 25px; padding: 0; border: 0; border-radius: 6px; color: #745b68; background: #f7eff2; font-size: 16px; line-height: 1; }
+    .remove:hover { color: #fff; background: var(--red); }
+    .ticket-row .slots { --ball-size: clamp(26px, 3.5vw, 34px); gap: 6px; }
+    .ticket-row .ball { font-size: 13px; }
+    .ticket-row.checked .ball:not(.hit) { color: #735963; background: #f7f1f3; border-color: #e9dde2; }
+    .ticket-row.checked .ball.blue:not(.hit) { color: #596783; background: #f0f3f9; border-color: #dce3f0; }
+    .ball.hit { border-color: #921a40; background: #a6214a; color: #fff; box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px #c65e7f; }
+    .ball.blue.hit { border-color: #204d94; background: #2a58a0; color: #fff; box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px #7399d6; }
+    .ticket-result { display: inline-flex; gap: 7px; font-size: 12px; font-weight: 750; }
+    .ticket-result .red-count { color: var(--red); }
+    .ticket-result .blue-count { color: var(--blue); }
+    .summary { min-height: 85px; border: 1px solid #e1e6f2; border-radius: 13px; padding: 13px; background: #f7f9fe; }
+    .summary.ready { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+    .metrics { display: flex; gap: 15px; }
+    .metric { display: grid; gap: 1px; color: var(--muted); font-size: 11px; white-space: nowrap; }
+    .metric b { font-size: 21px; color: var(--red); line-height: 1.2; }
+    .metric + .metric b { color: var(--blue); }
+    .prize-panel { margin-top: 23px; }
+    .prize-panel h3 { margin-bottom: 10px; }
+    .prize-frame { overflow: hidden; border: 1px solid #e5e9f3; border-radius: 13px; }
+    .prize-table { width: 100%; table-layout: fixed; border-collapse: collapse; text-align: center; font-size: 13px; font-variant-numeric: tabular-nums; }
+    .prize-table th, .prize-table td { padding: 8px 5px; vertical-align: middle; }
+    .prize-table thead { background: #eff2fa; color: #415473; }
+    .prize-table thead th:first-child { width: 28%; }
+    .prize-table thead th:nth-child(2) { width: 28%; }
+    .prize-table tbody th { font-weight: 700; }
+    .prize-table tbody td { color: var(--muted); }
+    .prize-table tbody tr { border-top: 1px solid #eae8ef; }
+    .prize-table tbody tr:nth-child(even) { background: #faf9fc; }
+    .prize-note { display: block; margin-top: 3px; color: var(--muted); font-size: 10px; font-weight: 400; line-height: 1.4; }
+    .prize-pattern { display: flex; justify-content: center; align-items: center; gap: clamp(3px, .45vw, 5px); min-height: 13px; }
+    .prize-pattern + .prize-pattern { margin-top: 3px; }
+    .prize-dot { flex: none; width: clamp(7px, 1vw, 10px); aspect-ratio: 1; border-radius: 50%; background: #d7d2db; }
+    .prize-dot.red { background: #bb3157; }
+    .prize-dot:last-child { margin-left: 2px; }
+    .prize-dot.blue { background: #3a67b5; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+    @media (max-width: 930px) {
+      .wrap { width: calc(100% - 38px); }
+      .dashboard { gap: 14px; }
+      .card { padding: 20px 16px; }
+      .entry { padding-inline: 12px; }
+      .slots { --ball-size: clamp(27px, 4vw, 36px); gap: 5px; }
+      .ball.blue { margin-left: 4px; }
+      .ball.blue::before { left: -6px; }
+    }
+    @media (max-width: 720px) {
+      .wrap { width: min(510px, calc(100% - 28px)); }
+      .topbar { padding-block: 15px; }
+      .hero { min-height: 166px; padding: 25px 19px; border-radius: 20px; }
+      .hero h1 { font-size: clamp(32px, 8vw, 43px); margin-bottom: 9px; }
+      .hero p { max-width: 210px; font-size: 13px; }
+      .art { right: -24px; transform: translateY(-50%) scale(.54); transform-origin: right center; }
+      .dashboard { grid-template-columns: 1fr; margin-top: 14px; }
+      .card { border-radius: 18px; }
+      .card-header { margin-bottom: 15px; }
+      .slots { --ball-size: clamp(26px, 8.15vw, 39px); }
+      .number-input::placeholder { font-size: clamp(11px, 3.1vw, 13px); }
+    }
+    @media (max-width: 420px) {
+      .art { right: -34px; opacity: .52; transform: translateY(-50%) scale(.43); }
+      .hero { background: radial-gradient(ellipse at 112% 2%, #994a64 0, transparent 73%), linear-gradient(120deg, #3d1737 8%, #602141 100%); }
+    }
+    @media (max-width: 350px) {
+      .card { padding-inline: 12px; }
+      .entry { padding-inline: 10px; }
+      .slots { gap: 4px; }
+      .ball.blue { margin-left: 3px; }
+      .ball.blue::before { left: -5px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="wrap topbar">
+    <div class="brand"><span class="brand-icon" aria-hidden="true"></span>对号簿</div>
+    <span class="storage" id="storage-state">本机保存</span>
+  </header>
+  <main class="wrap">
+    <section class="hero" aria-labelledby="page-title">
+      <div class="hero-copy">
+        <h1 id="page-title">双色球对号</h1>
+        <p>整注录入我的号码，按 <kbd>Enter</kbd> 保存。<br>开奖号码可逐球确认，命中的号码随即亮起。</p>
+      </div>
+      <div class="art" aria-hidden="true">
+        <span class="orbit"></span><span class="sparkle"></span><span class="sparkle small"></span>
+        <span class="sphere sphere-red"><b>08</b></span><span class="sphere sphere-blue"><b>12</b></span>
+      </div>
+    </section>
+    <div class="dashboard">
+      <section class="card" aria-labelledby="ticket-heading">
+        <div class="card-header"><span class="card-icon ticket-icon" aria-hidden="true"></span><h2 id="ticket-heading">我的号码</h2></div>
+        <div class="entry editor" id="ticket-editor">
+          <div class="slots" data-slots aria-label="自选号码录入进度"></div>
+          <form autocomplete="off" novalidate>
+            <label class="field-caption" for="ticket-input"><span data-label></span><span class="range" data-range></span></label>
+            <div class="entry-controls">
+              <input id="ticket-input" class="number-input" type="text" aria-describedby="ticket-note" enterkeyhint="enter">
+              <button class="primary" type="submit"><span data-action>录入</span><span class="return" aria-hidden="true"> ↵</span></button>
+            </div>
+            <div class="entry-foot">
+              <p class="entry-note" id="ticket-note" data-note role="status"></p>
+              <button class="quiet" data-undo type="button" disabled>撤回上一球</button>
+            </div>
+          </form>
+        </div>
+        <div class="section-head">
+          <h3>已保存的号码</h3>
+          <div class="section-actions">
+            <span class="count" id="ticket-count">0 注</span>
+            <button class="clear-tickets" id="ticket-clear" type="button" disabled>清空全部</button>
+          </div>
+        </div>
+        <div class="placeholder" id="ticket-empty">
+          <span class="placeholder-icon" aria-hidden="true">＋</span>
+          <div><strong>还没有保存号码</strong><p>录完一注后，可以接着录入下一注。</p></div>
+        </div>
+        <ul class="ticket-list" id="ticket-list" aria-label="已保存的号码"></ul>
+      </section>
+      <section class="card draw-card" aria-labelledby="draw-heading">
+        <div class="card-header"><span class="card-icon draw-icon" aria-hidden="true"></span><h2 id="draw-heading">开奖号码</h2></div>
+        <div class="entry editor" id="draw-editor">
+          <div class="slots" data-slots aria-label="开奖号码录入进度"></div>
+          <form autocomplete="off" novalidate>
+            <label class="field-caption" for="draw-input"><span data-label></span><span class="range" data-range></span></label>
+            <div class="entry-controls">
+              <input id="draw-input" class="number-input" type="text" aria-describedby="draw-note" enterkeyhint="enter">
+              <button class="primary" type="submit"><span data-action>录入</span><span class="return" aria-hidden="true"> ↵</span></button>
+            </div>
+            <div class="entry-foot">
+              <p class="entry-note" id="draw-note" data-note role="status"></p>
+              <button class="quiet" data-undo type="button" disabled>撤回上一球</button>
+            </div>
+          </form>
+          <div data-complete hidden>
+            <p class="field-caption">本次开奖号码已录入</p>
+            <button class="secondary" id="draw-reset" type="button">重新录入开奖号码</button>
+            <div class="entry-foot"><p class="entry-note">录入下一组号码时，核对结果会自动更新。</p></div>
+          </div>
+        </div>
+        <div class="section-head"><h3>核对结果</h3></div>
+        <div id="draw-summary" aria-live="polite"></div>
+        <section class="prize-panel" aria-labelledby="prize-heading">
+          <h3 id="prize-heading">奖金对照表</h3>
+          <div class="prize-frame">
+            <table class="prize-table" aria-labelledby="prize-heading">
+              <thead>
+                <tr><th scope="col">奖级</th><th scope="col">单注奖金</th><th scope="col">中奖条件</th></tr>
+              </thead>
+              <tbody id="prize-rows"></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+    </div>
+  </main>
+  <script>
+    'use strict';
+
+    const STORAGE_KEY = 'shuangseqiu-number-book-v1';
+    const RED_LIMIT = 33;
+    const BLUE_LIMIT = 16;
+    const RED_COUNT = 6;
+    const BALL_COUNT = 7;
+    const storageState = document.querySelector('#storage-state');
+    const ticketList = document.querySelector('#ticket-list');
+    const ticketEmpty = document.querySelector('#ticket-empty');
+    const ticketCount = document.querySelector('#ticket-count');
+    const ticketClear = document.querySelector('#ticket-clear');
+    const drawSummary = document.querySelector('#draw-summary');
+    const drawReset = document.querySelector('#draw-reset');
+    const formatBall = number => String(number).padStart(2, '0');
+    const drawDraft = [];
+    let canPersist = true;
+
+    function validNumbers(numbers) {
+      if (!Array.isArray(numbers) || numbers.length !== BALL_COUNT) return false;
+      const reds = numbers.slice(0, RED_COUNT);
+      const blue = numbers[RED_COUNT];
+      return reds.every(number => Number.isInteger(number) && number >= 1 && number <= RED_LIMIT)
+        && new Set(reds).size === RED_COUNT
+        && Number.isInteger(blue) && blue >= 1 && blue <= BLUE_LIMIT;
+    }
+
+    function showStorageUnavailable() {
+      canPersist = false;
+      storageState.textContent = '临时使用';
+      storageState.classList.add('temporary');
+      storageState.title = '当前浏览器无法保存数据，关闭页面后号码可能丢失。';
+    }
+
+    function loadSaved() {
+      let raw;
+      try {
+        raw = localStorage.getItem(STORAGE_KEY);
+        if (raw === null) localStorage.setItem(STORAGE_KEY, JSON.stringify({ tickets: [], draw: null }));
+      } catch {
+        showStorageUnavailable();
+        return { tickets: [], draw: null };
+      }
+
+      try {
+        const data = JSON.parse(raw);
+        return {
+          tickets: Array.isArray(data?.tickets) ? data.tickets.filter(validNumbers) : [],
+          draw: validNumbers(data?.draw) ? data.draw : null,
+        };
+      } catch {
+        return { tickets: [], draw: null };
+      }
+    }
+
+    const state = loadSaved();
+
+    function save() {
+      if (!canPersist) return;
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch {
+        showStorageUnavailable();
+      }
+    }
+
+    function renderBalls(container, numbers, { current = -1, hits = [] } = {}) {
+      const balls = Array.from({ length: BALL_COUNT }, (_, index) => {
+        const number = numbers[index];
+        const blue = index === RED_COUNT;
+        const ball = document.createElement('span');
+        ball.className = 'ball';
+        ball.classList.toggle('blue', blue);
+        ball.classList.toggle('vacant', number === undefined);
+        ball.classList.toggle('current', index === current);
+        ball.classList.toggle('hit', Boolean(hits[index]));
+        const text = document.createElement('span');
+        text.textContent = number === undefined ? '·' : formatBall(number);
+        text.setAttribute('aria-hidden', 'true');
+        const description = document.createElement('span');
+        description.className = 'sr-only';
+        const color = blue ? '蓝球' : `第 ${index + 1} 个红球`;
+        description.textContent = `${color} ${number === undefined ? '未输入' : Number(number)}${hits[index] ? '，命中' : ''}`;
+        ball.append(text, description);
+        return ball;
+      });
+      container.replaceChildren(...balls);
+    }
+
+    function compare(numbers, draw) {
+      const drawnReds = new Set(draw.slice(0, RED_COUNT));
+      const reds = numbers.slice(0, RED_COUNT).map(number => drawnReds.has(number));
+      const blue = numbers[RED_COUNT] === draw[RED_COUNT];
+      return { hits: [...reds, blue], redCount: reds.filter(Boolean).length, blue };
+    }
+
+    function renderTickets() {
+      ticketCount.textContent = `${state.tickets.length} 注`;
+      ticketEmpty.hidden = state.tickets.length > 0;
+      ticketClear.disabled = state.tickets.length === 0;
+      const draw = state.draw ?? (drawDraft.length ? drawDraft : null);
+      const hasBlue = draw?.[RED_COUNT] !== undefined;
+      let bestRed = 0;
+      let blueTickets = 0;
+
+      const rows = state.tickets.map((numbers, index) => {
+        const match = draw ? compare(numbers, draw) : null;
+        const row = document.createElement('li');
+        row.className = match ? 'ticket-row checked' : 'ticket-row';
+        row.innerHTML = '<div class="ticket-top"><span class="ticket-title"></span><div class="ticket-actions"><span class="ticket-result"></span><button class="remove" type="button" title="删除这注">×</button></div></div><div class="slots"></div>';
+        row.querySelector('.ticket-title').textContent = `第 ${index + 1} 注`;
+        const remove = row.querySelector('.remove');
+        remove.setAttribute('aria-label', `删除第 ${index + 1} 注`);
+        remove.addEventListener('click', () => {
+          state.tickets.splice(index, 1);
+          save();
+          renderTickets();
+          const adjacent = ticketList.children[Math.min(index, state.tickets.length - 1)];
+          (adjacent?.querySelector('.remove') ?? document.querySelector('#ticket-input')).focus();
+        });
+
+        if (match) {
+          row.querySelector('.ticket-result').innerHTML = `<span class="red-count">红 ${match.redCount}</span><span class="blue-count">蓝 ${hasBlue ? Number(match.blue) : '—'}</span>`;
+          bestRed = Math.max(bestRed, match.redCount);
+          blueTickets += Number(match.blue);
+        }
+
+        renderBalls(row.querySelector('.slots'), numbers, { hits: match?.hits });
+        return row;
+      });
+      ticketList.replaceChildren(...rows);
+      renderSummary(draw, bestRed, hasBlue ? blueTickets : '—');
+    }
+
+    function renderSummary(draw, bestRed, blueTickets) {
+      if (!draw) {
+        drawSummary.innerHTML = '<div class="placeholder"><span class="placeholder-icon" aria-hidden="true">◎</span><div><strong>等待开奖号码</strong><p>每确认一个开奖号码，命中的号码就会亮起。</p></div></div>';
+        return;
+      }
+      if (state.tickets.length === 0) {
+        const status = state.draw ? '开奖号码已就绪' : '正在录入开奖号码';
+        drawSummary.innerHTML = `<div class="summary"><strong>${status}</strong><p>保存一注自选号码后，结果会自动显示。</p></div>`;
+        return;
+      }
+      const status = state.draw ? '已核对' : '实时核对';
+      drawSummary.innerHTML = `<div class="summary ready"><div><strong>${status} ${state.tickets.length} 注</strong><p>带圆环的号码表示命中。</p></div><div class="metrics"><span class="metric"><b>${bestRed}</b>最多命中红球</span><span class="metric"><b>${blueTickets}</b>蓝球命中注数</span></div></div>`;
+    }
+
+    function renderPrizeTable() {
+      const prizes = [
+        { name: '一等奖', amount: '浮动', patterns: [[6, true]] },
+        { name: '二等奖', amount: '浮动', patterns: [[6, false]] },
+        { name: '三等奖', amount: '3,000 元', patterns: [[5, true]] },
+        { name: '四等奖', amount: '200 元', patterns: [[5, false], [4, true]] },
+        { name: '五等奖', amount: '10 元', patterns: [[4, false], [3, true]] },
+        { name: '六等奖', amount: '5 元', patterns: [[2, true], [1, true], [0, true]] },
+        { name: '福运奖', amount: '5 元', patterns: [[3, false]], note: '（执行特别规定期间）' },
+      ];
+      const table = document.querySelector('#prize-rows');
+      for (const { name, amount, patterns, note } of prizes) {
+        const row = table.insertRow();
+        const heading = document.createElement('th');
+        heading.scope = 'row';
+        heading.textContent = name;
+        if (note) {
+          const detail = document.createElement('span');
+          detail.className = 'prize-note';
+          detail.textContent = note;
+          heading.append(detail);
+        }
+        row.append(heading);
+        row.insertCell().textContent = amount;
+
+        const conditions = row.insertCell();
+        for (const [red, blue] of patterns) {
+          const pattern = document.createElement('span');
+          pattern.className = 'prize-pattern';
+          pattern.setAttribute('role', 'img');
+          const condition = `命中 ${red} 个红球，${blue ? '命中' : '未命中'}蓝球`;
+          pattern.setAttribute('aria-label', condition);
+          pattern.title = condition;
+          for (let index = 0; index < BALL_COUNT; index++) {
+            const dot = document.createElement('span');
+            dot.className = 'prize-dot';
+            if (index < red) dot.classList.add('red');
+            if (index === RED_COUNT && blue) dot.classList.add('blue');
+            pattern.append(dot);
+          }
+          conditions.append(pattern);
+        }
+      }
+    }
+
+    function splitBallTokens(text) {
+      return text.trim().split(/[\s,、]+/);
+    }
+
+    function parseTicket(text) {
+      if (/^\d{14}$/.test(text)) return text.match(/\d{2}/g).map(Number);
+
+      const groups = text.split('+');
+      if (groups.length > 2) return null;
+      const numbers = splitBallTokens(groups[0]);
+      if (groups.length === 2) {
+        if (numbers.length !== RED_COUNT) return null;
+        numbers.push(groups[1].trim());
+      }
+      if (numbers.length !== BALL_COUNT || !numbers.every(number => /^\d{1,2}$/.test(number))) return null;
+      return numbers.map(Number);
+    }
+
+    function ballError(number, index, previousNumbers) {
+      const blue = index === RED_COUNT;
+      const limit = blue ? BLUE_LIMIT : RED_LIMIT;
+      if (number < 1 || number > limit) {
+        return `${blue ? '蓝球' : '红球'}号码应在 01–${limit} 之间。`;
+      }
+      if (!blue && previousNumbers.includes(number)) {
+        return `红球 ${formatBall(number)} 重复，请检查号码。`;
+      }
+      return '';
+    }
+
+    function createEditor(id, onComplete) {
+      const editor = document.querySelector(id);
+      const form = editor.querySelector('form');
+      const input = form.querySelector('input');
+      const slots = editor.querySelector('[data-slots]');
+      const label = form.querySelector('[data-label]');
+      const range = form.querySelector('[data-range]');
+      const action = form.querySelector('[data-action]');
+      const note = form.querySelector('[data-note]');
+      const undo = form.querySelector('[data-undo]');
+      const isDraw = id === '#draw-editor';
+      const draft = isDraw ? drawDraft : [];
+
+      function setNote(message, error = false) {
+        note.textContent = message;
+        note.classList.toggle('error', error);
+        input.setAttribute('aria-invalid', String(error));
+      }
+
+      function entryHint() {
+        if (isDraw) {
+          return draft.length ? '按 Enter 或点「录入」确认这一球。' : '逐球或整组输入，确认后高亮。';
+        }
+        return draft.length ? '每输入一个号码按一次 Enter。' : '用空格或逗号分隔，也可逐球录入。';
+      }
+
+      function update(message = entryHint()) {
+        const isFirstBall = draft.length === 0;
+        const wholeTicket = isFirstBall && !isDraw;
+        const blue = draft.length === RED_COUNT;
+        renderBalls(slots, draft, { current: wholeTicket ? -1 : draft.length });
+        label.textContent = wholeTicket ? '整注号码' : blue ? '蓝球' : `第 ${draft.length + 1} 个红球`;
+        range.textContent = wholeTicket ? '6 红 + 1 蓝' : blue ? '01–16' : '01–33';
+        action.textContent = wholeTicket || (!isDraw && blue) ? '保存这注' : '录入';
+        input.placeholder = wholeTicket ? '01 05 12 18 23 30 + 06' : '输入一个号码';
+        undo.hidden = isFirstBall;
+        undo.disabled = isFirstBall;
+        setNote(message);
+      }
+
+      function rejectInput(message) {
+        setNote(message, true);
+        input.focus();
+        input.select();
+      }
+
+      function showDraw() {
+        const finalized = state.draw !== null;
+        form.hidden = finalized;
+        editor.querySelector('[data-complete]').hidden = !finalized;
+        if (finalized) renderBalls(slots, state.draw);
+        else update();
+      }
+
+      form.addEventListener('submit', event => {
+        event.preventDefault();
+        const raw = input.value.trim().normalize('NFKC');
+        const singleBall = /^\d{1,2}$/.test(raw);
+        const numbers = singleBall ? [...draft, Number(raw)] : parseTicket(raw);
+        if (!numbers) {
+          rejectInput('一注需要 6 个红球和 1 个蓝球，请检查输入。');
+          return;
+        }
+        const start = singleBall ? draft.length : 0;
+        for (let index = start; index < numbers.length; index++) {
+          const error = ballError(numbers[index], index, numbers.slice(0, index));
+          if (error) {
+            rejectInput(error);
+            return;
+          }
+        }
+
+        input.value = '';
+        if (numbers.length < BALL_COUNT) {
+          draft.push(numbers.at(-1));
+          update();
+          if (isDraw) renderTickets();
+          input.focus();
+          return;
+        }
+
+        const sorted = numbers.slice(0, RED_COUNT).sort((a, b) => a - b).concat(numbers[RED_COUNT]);
+        draft.length = 0;
+        onComplete(sorted);
+        if (isDraw) {
+          showDraw();
+          drawReset.focus();
+          return;
+        }
+        update('这注已录入，可以继续输入下一注。');
+        input.focus();
+      });
+
+      input.addEventListener('input', () => {
+        if (input.getAttribute('aria-invalid') === 'true') setNote(entryHint());
+      });
+
+      undo.addEventListener('click', () => {
+        const number = draft.pop();
+        input.value = formatBall(number);
+        update('上一球已撤回，可修改后再按 Enter。');
+        if (isDraw) renderTickets();
+        input.focus();
+        input.select();
+      });
+
+      if (isDraw) {
+        drawReset.addEventListener('click', () => {
+          state.draw = null;
+          save();
+          showDraw();
+          renderTickets();
+          input.focus();
+        });
+        showDraw();
+      } else {
+        update();
+      }
+    }
+
+    createEditor('#ticket-editor', numbers => {
+      state.tickets.push(numbers);
+      save();
+      renderTickets();
+    });
+    createEditor('#draw-editor', numbers => {
+      state.draw = numbers;
+      save();
+      renderTickets();
+    });
+    ticketClear.addEventListener('click', () => {
+      if (!window.confirm(`确定清空已保存的 ${state.tickets.length} 注号码吗？`)) return;
+      state.tickets.length = 0;
+      save();
+      renderTickets();
+      document.querySelector('#ticket-input').focus();
+    });
+    renderTickets();
+    renderPrizeTable();
+  </script>
+</body>
+</html>
