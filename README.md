@@ -6,6 +6,8 @@
 
 [打开网页版，边看直播边对奖](https://antik67.github.io/shuangseqiu/)
 
+保存链接，手机也能直接使用：https://antik67.github.io/shuangseqiu/
+
 ## 怎么用
 
 1. **先录自己的号码。** 在左侧每次输入一注，例如 `01 05 12 18 23 30 06`，按 **Enter** 保存。可以连续录入多注。
