@@ -96,15 +96,24 @@
     .entry-controls { display: flex; gap: 8px; }
     .number-input { width: 100%; min-width: 0; height: 44px; border: 1px solid #dfd0d7; border-radius: 10px; padding: 0 12px; color: var(--ink); background: #fff; font-size: 16px; font-weight: 650; }
     .number-input::placeholder { color: #806e77; font-size: 13px; font-weight: 400; }
-    .draw-card .number-input { border-color: #d6ddea; }
     .number-input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
     .number-input[aria-invalid="true"] { border-color: #b2294c; }
-    .primary, .secondary { flex: none; min-height: 44px; border-radius: 10px; padding: 0 13px; font-weight: 750; font-size: 13px; white-space: nowrap; }
-    .primary { border: 1px solid transparent; background: var(--accent); color: #fff; }
+    .primary { flex: none; min-height: 44px; border: 1px solid transparent; border-radius: 10px; padding: 0 13px; background: var(--accent); color: #fff; font-weight: 750; font-size: 13px; white-space: nowrap; }
     .primary:hover { filter: brightness(.89); }
     .primary .return { margin-left: 3px; opacity: .82; }
-    .secondary { width: 100%; margin-top: 8px; border: 1px solid #d8e0f1; background: #fff; color: var(--blue); }
-    .secondary:hover { background: var(--blue-wash); }
+    .draw-picker { --pick-ink: #96294c; --pick-border: #edcbd6; --pick-bg: #fff7fa; --pick-fill: #a6214a; margin-top: 14px; }
+    .draw-picker.blue-picker { --pick-ink: #295694; --pick-border: #cfdbf3; --pick-bg: #f8faff; --pick-fill: #2a58a0; }
+    .draw-picker-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 7px; color: var(--pick-ink); }
+    .draw-picker-head h3 { font-size: 13px; }
+    .draw-selection-count { border: 1px solid var(--pick-border); border-radius: 99px; padding: 2px 7px; background: var(--pick-bg); font-size: 11px; font-weight: 750; font-variant-numeric: tabular-nums; }
+    .draw-options { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 5px; }
+    .red-picker .draw-options { grid-template-columns: repeat(11, minmax(0, 1fr)); }
+    .draw-choice { min-width: 0; min-height: 34px; padding: 0; border: 1px solid var(--pick-border); border-radius: 8px; background: var(--pick-bg); color: var(--pick-ink); font-size: 13px; font-weight: 750; font-variant-numeric: tabular-nums; line-height: 1; }
+    .draw-choice:hover:not(:disabled) { border-color: var(--pick-fill); }
+    .draw-choice[aria-pressed="true"] { border-color: var(--pick-fill); background: var(--pick-fill); color: #fff; }
+    .draw-choice:disabled { border-color: #e8e2e7; background: #f8f5f7; color: #776a72; cursor: default; }
+    .draw-picker-foot { flex-wrap: wrap; align-items: center; row-gap: 4px; padding-top: 4px; }
+    .draw-picker-foot .quiet { min-height: 30px; }
     .entry-foot { display: flex; justify-content: space-between; align-items: flex-start; column-gap: 8px; min-height: 19px; margin-top: 8px; }
     .entry-note { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.6; }
     .entry-note.error { color: #a51c41; }
@@ -165,6 +174,9 @@
     .prize-dot:last-child { margin-left: 2px; }
     .prize-dot.blue { background: #3a67b5; }
     .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+    @media (max-width: 1060px) {
+      .red-picker .draw-options { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+    }
     @media (max-width: 930px) {
       .wrap { width: calc(100% - 38px); }
       .dashboard { gap: 14px; }
@@ -195,6 +207,7 @@
       .card { padding-inline: 12px; }
       .entry { padding-inline: 10px; }
       .slots { gap: 4px; }
+      .draw-options { gap: 4px; }
       .ball.blue { margin-left: 3px; }
       .ball.blue::before { left: -5px; }
     }
@@ -209,7 +222,7 @@
     <section class="hero" aria-labelledby="page-title">
       <div class="hero-copy">
         <h1 id="page-title">双色球对号</h1>
-        <p>整注录入我的号码，按 <kbd>Enter</kbd> 保存。<br>开奖号码可逐球确认，命中的号码随即亮起。</p>
+        <p>整注录入我的号码，按 <kbd>Enter</kbd> 保存。<br>点选开奖号码，命中的号码随即亮起。</p>
       </div>
       <div class="art" aria-hidden="true">
         <span class="orbit"></span><span class="sparkle"></span><span class="sparkle small"></span>
@@ -249,22 +262,24 @@
       <section class="card draw-card" aria-labelledby="draw-heading">
         <div class="card-header"><span class="card-icon draw-icon" aria-hidden="true"></span><h2 id="draw-heading">开奖号码</h2></div>
         <div class="entry editor" id="draw-editor">
-          <div class="slots" data-slots aria-label="开奖号码录入进度"></div>
-          <form autocomplete="off" novalidate>
-            <label class="field-caption" for="draw-input"><span data-label></span><span class="range" data-range></span></label>
-            <div class="entry-controls">
-              <input id="draw-input" class="number-input" type="text" aria-describedby="draw-note" enterkeyhint="enter">
-              <button class="primary" type="submit"><span data-action>录入</span><span class="return" aria-hidden="true"> ↵</span></button>
+          <div class="slots" data-slots aria-label="已选开奖号码"></div>
+          <section class="draw-picker red-picker" aria-labelledby="draw-red-heading">
+            <div class="draw-picker-head">
+              <h3 id="draw-red-heading">红球</h3>
+              <span class="draw-selection-count" id="draw-red-count">0 / 6</span>
             </div>
-            <div class="entry-foot">
-              <p class="entry-note" id="draw-note" data-note role="status"></p>
-              <button class="quiet" data-undo type="button" disabled>撤回上一球</button>
+            <div class="draw-options" id="draw-red-options"></div>
+          </section>
+          <section class="draw-picker blue-picker" aria-labelledby="draw-blue-heading">
+            <div class="draw-picker-head">
+              <h3 id="draw-blue-heading">蓝球</h3>
+              <span class="draw-selection-count" id="draw-blue-count">0 / 1</span>
             </div>
-          </form>
-          <div data-complete hidden>
-            <p class="field-caption">本次开奖号码已录入</p>
-            <button class="secondary" id="draw-reset" type="button">重新录入开奖号码</button>
-            <div class="entry-foot"><p class="entry-note">录入下一组号码时，核对结果会自动更新。</p></div>
+            <div class="draw-options" id="draw-blue-options"></div>
+          </section>
+          <div class="entry-foot draw-picker-foot">
+            <p class="entry-note">再点一次已选号码即可取消。</p>
+            <button class="quiet" type="button" id="draw-reset" disabled>清空开奖号码</button>
           </div>
         </div>
         <div class="section-head"><h3>核对结果</h3></div>
@@ -299,7 +314,6 @@
     const drawSummary = document.querySelector('#draw-summary');
     const drawReset = document.querySelector('#draw-reset');
     const formatBall = number => String(number).padStart(2, '0');
-    const drawDraft = [];
     let canPersist = true;
 
     function validNumbers(numbers) {
@@ -340,6 +354,10 @@
     }
 
     const state = loadSaved();
+    const drawSelection = {
+      reds: state.draw?.slice(0, RED_COUNT) ?? [],
+      blue: state.draw?.[RED_COUNT],
+    };
 
     function save() {
       if (!canPersist) return;
@@ -373,10 +391,9 @@
       container.replaceChildren(...balls);
     }
 
-    function compare(numbers, draw) {
-      const drawnReds = new Set(draw.slice(0, RED_COUNT));
-      const reds = numbers.slice(0, RED_COUNT).map(number => drawnReds.has(number));
-      const blue = numbers[RED_COUNT] === draw[RED_COUNT];
+    function compare(numbers) {
+      const reds = numbers.slice(0, RED_COUNT).map(number => drawSelection.reds.includes(number));
+      const blue = numbers[RED_COUNT] === drawSelection.blue;
       return { hits: [...reds, blue], redCount: reds.filter(Boolean).length, blue };
     }
 
@@ -384,13 +401,13 @@
       ticketCount.textContent = `${state.tickets.length} 注`;
       ticketEmpty.hidden = state.tickets.length > 0;
       ticketClear.disabled = state.tickets.length === 0;
-      const draw = state.draw ?? (drawDraft.length ? drawDraft : null);
-      const hasBlue = draw?.[RED_COUNT] !== undefined;
+      const hasBlue = drawSelection.blue !== undefined;
+      const hasDraw = drawSelection.reds.length > 0 || hasBlue;
       let bestRed = 0;
       let blueTickets = 0;
 
       const rows = state.tickets.map((numbers, index) => {
-        const match = draw ? compare(numbers, draw) : null;
+        const match = hasDraw ? compare(numbers) : null;
         const row = document.createElement('li');
         row.className = match ? 'ticket-row checked' : 'ticket-row';
         row.innerHTML = '<div class="ticket-top"><span class="ticket-title"></span><div class="ticket-actions"><span class="ticket-result"></span><button class="remove" type="button" title="删除这注">×</button></div></div><div class="slots"></div>';
@@ -415,16 +432,16 @@
         return row;
       });
       ticketList.replaceChildren(...rows);
-      renderSummary(draw, bestRed, hasBlue ? blueTickets : '—');
+      renderSummary(hasDraw, bestRed, hasBlue ? blueTickets : '—');
     }
 
-    function renderSummary(draw, bestRed, blueTickets) {
-      if (!draw) {
-        drawSummary.innerHTML = '<div class="placeholder"><span class="placeholder-icon" aria-hidden="true">◎</span><div><strong>等待开奖号码</strong><p>每确认一个开奖号码，命中的号码就会亮起。</p></div></div>';
+    function renderSummary(hasDraw, bestRed, blueTickets) {
+      if (!hasDraw) {
+        drawSummary.innerHTML = '<div class="placeholder"><span class="placeholder-icon" aria-hidden="true">◎</span><div><strong>等待开奖号码</strong><p>每点选一个开奖号码，命中的号码就会亮起。</p></div></div>';
         return;
       }
       if (state.tickets.length === 0) {
-        const status = state.draw ? '开奖号码已就绪' : '正在录入开奖号码';
+        const status = state.draw ? '开奖号码已就绪' : '正在选择开奖号码';
         drawSummary.innerHTML = `<div class="summary"><strong>${status}</strong><p>保存一注自选号码后，结果会自动显示。</p></div>`;
         return;
       }
@@ -507,8 +524,8 @@
       return '';
     }
 
-    function createEditor(id, onComplete) {
-      const editor = document.querySelector(id);
+    function setupTicketEditor() {
+      const editor = document.querySelector('#ticket-editor');
       const form = editor.querySelector('form');
       const input = form.querySelector('input');
       const slots = editor.querySelector('[data-slots]');
@@ -517,8 +534,7 @@
       const action = form.querySelector('[data-action]');
       const note = form.querySelector('[data-note]');
       const undo = form.querySelector('[data-undo]');
-      const isDraw = id === '#draw-editor';
-      const draft = isDraw ? drawDraft : [];
+      const draft = [];
 
       function setNote(message, error = false) {
         note.textContent = message;
@@ -527,23 +543,19 @@
       }
 
       function entryHint() {
-        if (isDraw) {
-          return draft.length ? '按 Enter 或点「录入」确认这一球。' : '逐球或整组输入，确认后高亮。';
-        }
         return draft.length ? '每输入一个号码按一次 Enter。' : '用空格或逗号分隔，也可逐球录入。';
       }
 
       function update(message = entryHint()) {
-        const isFirstBall = draft.length === 0;
-        const wholeTicket = isFirstBall && !isDraw;
+        const wholeTicket = draft.length === 0;
         const blue = draft.length === RED_COUNT;
         renderBalls(slots, draft, { current: wholeTicket ? -1 : draft.length });
         label.textContent = wholeTicket ? '整注号码' : blue ? '蓝球' : `第 ${draft.length + 1} 个红球`;
         range.textContent = wholeTicket ? '6 红 + 1 蓝' : blue ? '01–16' : '01–33';
-        action.textContent = wholeTicket || (!isDraw && blue) ? '保存这注' : '录入';
+        action.textContent = wholeTicket || blue ? '保存这注' : '录入';
         input.placeholder = wholeTicket ? '01 05 12 18 23 30 + 06' : '输入一个号码';
-        undo.hidden = isFirstBall;
-        undo.disabled = isFirstBall;
+        undo.hidden = wholeTicket;
+        undo.disabled = wholeTicket;
         setNote(message);
       }
 
@@ -551,14 +563,6 @@
         setNote(message, true);
         input.focus();
         input.select();
-      }
-
-      function showDraw() {
-        const finalized = state.draw !== null;
-        form.hidden = finalized;
-        editor.querySelector('[data-complete]').hidden = !finalized;
-        if (finalized) renderBalls(slots, state.draw);
-        else update();
       }
 
       form.addEventListener('submit', event => {
@@ -583,19 +587,15 @@
         if (numbers.length < BALL_COUNT) {
           draft.push(numbers.at(-1));
           update();
-          if (isDraw) renderTickets();
           input.focus();
           return;
         }
 
         const sorted = numbers.slice(0, RED_COUNT).sort((a, b) => a - b).concat(numbers[RED_COUNT]);
         draft.length = 0;
-        onComplete(sorted);
-        if (isDraw) {
-          showDraw();
-          drawReset.focus();
-          return;
-        }
+        state.tickets.push(sorted);
+        save();
+        renderTickets();
         update('这注已录入，可以继续输入下一注。');
         input.focus();
       });
@@ -608,35 +608,84 @@
         const number = draft.pop();
         input.value = formatBall(number);
         update('上一球已撤回，可修改后再按 Enter。');
-        if (isDraw) renderTickets();
         input.focus();
         input.select();
       });
 
-      if (isDraw) {
-        drawReset.addEventListener('click', () => {
-          state.draw = null;
-          save();
-          showDraw();
-          renderTickets();
-          input.focus();
-        });
-        showDraw();
-      } else {
-        update();
-      }
+      update();
     }
 
-    createEditor('#ticket-editor', numbers => {
-      state.tickets.push(numbers);
-      save();
-      renderTickets();
-    });
-    createEditor('#draw-editor', numbers => {
-      state.draw = numbers;
-      save();
-      renderTickets();
-    });
+    function setupDrawPicker() {
+      const slots = document.querySelector('#draw-editor [data-slots]');
+      const redCount = document.querySelector('#draw-red-count');
+      const blueCount = document.querySelector('#draw-blue-count');
+
+      function makeOptions(container, limit, color, select) {
+        const buttons = Array.from({ length: limit }, (_, index) => {
+          const number = index + 1;
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'draw-choice';
+          button.textContent = formatBall(number);
+          button.setAttribute('aria-label', `${color} ${formatBall(number)}`);
+          button.addEventListener('click', () => select(number));
+          return button;
+        });
+        container.append(...buttons);
+        return buttons;
+      }
+
+      const redButtons = makeOptions(document.querySelector('#draw-red-options'), RED_LIMIT, '红球', number => {
+        const index = drawSelection.reds.indexOf(number);
+        if (index >= 0) drawSelection.reds.splice(index, 1);
+        else if (drawSelection.reds.length < RED_COUNT) drawSelection.reds.push(number);
+        updateDraw();
+      });
+      const blueButtons = makeOptions(document.querySelector('#draw-blue-options'), BLUE_LIMIT, '蓝球', number => {
+        drawSelection.blue = drawSelection.blue === number ? undefined : number;
+        updateDraw();
+      });
+
+      function renderDraw() {
+        const redTotal = drawSelection.reds.length;
+        const hasBlue = drawSelection.blue !== undefined;
+        const numbers = [...drawSelection.reds];
+        numbers[RED_COUNT] = drawSelection.blue;
+        renderBalls(slots, numbers);
+        redCount.textContent = `${redTotal} / ${RED_COUNT}`;
+        blueCount.textContent = `${Number(hasBlue)} / 1`;
+        redButtons.forEach((button, index) => {
+          const selected = drawSelection.reds.includes(index + 1);
+          button.setAttribute('aria-pressed', String(selected));
+          button.disabled = redTotal === RED_COUNT && !selected;
+        });
+        blueButtons.forEach((button, index) => {
+          button.setAttribute('aria-pressed', String(drawSelection.blue === index + 1));
+        });
+        drawReset.disabled = !redTotal && !hasBlue;
+      }
+
+      function updateDraw() {
+        const complete = drawSelection.reds.length === RED_COUNT && drawSelection.blue !== undefined;
+        if (complete || state.draw !== null) {
+          state.draw = complete ? [...drawSelection.reds].sort((a, b) => a - b).concat(drawSelection.blue) : null;
+          save();
+        }
+        renderDraw();
+        renderTickets();
+      }
+
+      drawReset.addEventListener('click', () => {
+        drawSelection.reds.length = 0;
+        drawSelection.blue = undefined;
+        updateDraw();
+        redButtons[0].focus();
+      });
+      renderDraw();
+    }
+
+    setupTicketEditor();
+    setupDrawPicker();
     ticketClear.addEventListener('click', () => {
       if (!window.confirm(`确定清空已保存的 ${state.tickets.length} 注号码吗？`)) return;
       state.tickets.length = 0;
